@@ -9,6 +9,6 @@ How:
 
 Verdict: **concept 5, "Canal Relief"** (a matte ceramic ear canal spiralling toward a pinpoint of light).
 - Codex refined it with `prompt-round2.md` into `final.png`: same motif, placed on Apple's grid (824 px body, 100 px margins), with more contrast in the ridges and a warmer light point.
-- `Final.png` compares it with the concept.
+- `comparison-concept5-vs-final.png` compares it with the concept.
 
 On main, the final icon is `Support/AppIcon.png`, and the Makefile builds `AppIcon.icns` from it.
