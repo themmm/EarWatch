@@ -139,19 +139,16 @@ private extension LiveViewState {
         #expect(state.zoom == 4)
     }
 
-    @Test func mirrorBrightnessAndContrastAreAdjustableWithinLimits() {
+    @Test func mirrorAndAutoEnhanceToggle() {
         var state = LiveViewState()
-        #expect(!state.isMirrored && state.brightness == 0 && state.contrast == 1)
+        #expect(!state.isMirrored && !state.isAutoEnhanced)
 
         state.apply(.toggleMirror)
-        state.apply(.setBrightness(0.2))
-        state.apply(.setContrast(1.5))
-        #expect(state.isMirrored && state.brightness == 0.2 && state.contrast == 1.5)
+        state.apply(.toggleAutoEnhance)
+        #expect(state.isMirrored && state.isAutoEnhanced)
 
-        state.apply(.setBrightness(3))
-        state.apply(.setContrast(-1))
-        #expect(state.brightness == LiveViewState.brightnessRange.upperBound)
-        #expect(state.contrast == LiveViewState.contrastRange.lowerBound)
+        state.apply(.toggleAutoEnhance)
+        #expect(!state.isAutoEnhanced)
     }
 
     @Test func persistedSubsetRoundTripsButZoomStartsAtOne() throws {
@@ -160,8 +157,7 @@ private extension LiveViewState {
         state.apply(.setUpright)
         state.apply(.toggleRotationLock)
         state.apply(.toggleMirror)
-        state.apply(.setBrightness(-0.1))
-        state.apply(.setContrast(1.3))
+        state.apply(.toggleAutoEnhance)
         state.apply(.setZoom(3))
         state.apply(.rotateManually(by: 12))
 
@@ -170,10 +166,19 @@ private extension LiveViewState {
 
         #expect(restored.persisted == state.persisted)
         #expect(abs(restored.uprightReference - 35) < 0.5)
-        #expect(restored.isRotationLocked && restored.isMirrored)
-        #expect(restored.brightness == -0.1 && restored.contrast == 1.3)
+        #expect(restored.isRotationLocked && restored.isMirrored && restored.isAutoEnhanced)
         #expect(restored.zoom == 1)
         #expect(restored.manualRotation == 0)
+    }
+
+    /// Preferences saved before auto enhance replaced brightness and contrast still restore.
+    @Test func preferencesFromBeforeAutoEnhanceStillRestore() throws {
+        let old = #"{"uprightReference":42,"isRotationLocked":false,"isMirrored":true,"brightness":0.2,"contrast":1.5}"#
+        let restored = LiveViewState(restoring: try JSONDecoder().decode(LiveViewPreferences.self, from: Data(old.utf8)))
+
+        #expect(restored.uprightReference == 42)
+        #expect(restored.isMirrored)
+        #expect(!restored.isAutoEnhanced)
     }
 
     @Test func samplesWithTheProbePointingStraightUpOrDownAreIgnored() {

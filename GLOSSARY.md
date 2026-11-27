@@ -41,8 +41,12 @@ An extra angle the user adds by hand on top of auto-rotation; "reset rotation" s
 _Avoid_: Offset, trim
 
 **Adjustments**:
-Viewer-side changes to the live view that do not touch the ear camera: zoom, mirroring, brightness and contrast.
+Viewer-side changes to the live view that do not touch the ear camera: zoom, mirroring and auto enhance.
 _Avoid_: Filters, settings, camera settings
+
+**Auto enhance**:
+The adjustment that automatically corrects the live view's tone and colour; on or off, no manual levels. Replaced manual brightness and contrast, which made the picture look washed out or crushed.
+_Avoid_: Auto-correct, auto levels, brightness/contrast
 
 ### Captures
 

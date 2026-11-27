@@ -30,6 +30,7 @@ final class FramePipeline: @unchecked Sendable {
     private let queue = DispatchQueue(label: "EarWatch.FramePipeline", qos: .userInteractive)
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let renderer = LiveViewRenderer()
+    private let autoEnhancer = AutoEnhancer()
 
     // Queue-confined state.
     private var lastJPEG: Data?
@@ -73,7 +74,8 @@ final class FramePipeline: @unchecked Sendable {
 
     private func render(_ frame: EarCameraFrame, _ parameters: RenderParameters, arrival: ContinuousClock.Instant) -> CGImage? {
         guard let picture = renderer.decode(frame.jpeg) else { return nil } // corrupt JPEG: skip silently
-        let shown = renderer.asShown(picture, parameters)
+        let enhanced = parameters.isAutoEnhanced ? autoEnhancer.apply(to: picture) : picture
+        let shown = renderer.asShown(enhanced, parameters)
         guard let image = context.createCGImage(shown, from: shown.extent) else { return nil }
         lastJPEG = frame.jpeg
         lastRendered = image

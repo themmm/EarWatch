@@ -8,21 +8,19 @@ struct RenderParameters: Sendable, Equatable {
     var angleDegrees: Double
     var zoom: Double
     var isMirrored: Bool
-    var brightness: Double
-    var contrast: Double
+    var isAutoEnhanced: Bool
 
     init(_ state: LiveViewState) {
         angleDegrees = state.displayAngle
         zoom = state.zoom
         isMirrored = state.isMirrored
-        brightness = state.brightness
-        contrast = state.contrast
+        isAutoEnhanced = state.isAutoEnhanced
     }
 }
 
 /// Renders the live view "as shown": the round field of view (as wide as the picture is tall,
-/// centred, so it always lies inside the real picture), rotated, zoomed, mirrored and
-/// adjusted, on a black square.
+/// centred, so it always lies inside the real picture), rotated, zoomed and mirrored, on a
+/// black square. Auto enhance is applied beforehand by `AutoEnhancer`.
 struct LiveViewRenderer {
     /// Side of the rendered square in pixels (the field of view is 480 camera pixels).
     static let outputSide: CGFloat = 960
@@ -47,12 +45,6 @@ struct LiveViewRenderer {
             .concatenating(CGAffineTransform(translationX: side / 2, y: side / 2))
         let square = CGRect(x: 0, y: 0, width: side, height: side)
 
-        let colorControls = CIFilter.colorControls()
-        colorControls.inputImage = picture.clampedToExtent().transformed(by: transform).cropped(to: square)
-        colorControls.brightness = Float(parameters.brightness)
-        colorControls.contrast = Float(parameters.contrast)
-        colorControls.saturation = 1
-
         let fieldOfView = CIFilter.radialGradient() // white inside the round field of view
         fieldOfView.center = CGPoint(x: side / 2, y: side / 2)
         fieldOfView.radius0 = Float(side / 2 - 1.5)
@@ -61,9 +53,32 @@ struct LiveViewRenderer {
         fieldOfView.color1 = .black
 
         let blend = CIFilter.blendWithMask()
-        blend.inputImage = colorControls.outputImage
+        blend.inputImage = picture.clampedToExtent().transformed(by: transform).cropped(to: square)
         blend.backgroundImage = CIImage(color: .black).cropped(to: square)
         blend.maskImage = fieldOfView.outputImage?.cropped(to: square)
         return (blend.outputImage ?? CIImage(color: .black)).cropped(to: square)
+    }
+}
+
+/// Auto enhance: Core Image's automatic tone and colour correction. Analysing a picture is
+/// too slow to do for every frame and would make the live view flicker, so the analysis is
+/// redone only every few frames and its corrections are reused in between.
+/// Not thread-safe: use from one queue.
+final class AutoEnhancer {
+    static let framesPerAnalysis = 8
+
+    private var filters: [CIFilter] = []
+    private var framesSinceAnalysis = framesPerAnalysis
+
+    func apply(to picture: CIImage) -> CIImage {
+        if framesSinceAnalysis >= Self.framesPerAnalysis {
+            filters = picture.autoAdjustmentFilters(options: [.redEye: false])
+            framesSinceAnalysis = 0
+        }
+        framesSinceAnalysis += 1
+        return filters.reduce(picture) { image, filter in
+            filter.setValue(image, forKey: kCIInputImageKey)
+            return filter.outputImage ?? image
+        }.cropped(to: picture.extent)
     }
 }

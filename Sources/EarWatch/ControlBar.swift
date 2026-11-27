@@ -72,12 +72,8 @@ struct AdjustmentsPopover: View {
                     }
                 }
                 Toggle("Mirror", isOn: Binding(get: { state.isMirrored }, set: { _ in model.apply(.toggleMirror) }))
-                LabeledContent("Brightness") {
-                    Slider(value: binding(state.brightness) { .setBrightness($0) }, in: LiveViewState.brightnessRange)
-                }
-                LabeledContent("Contrast") {
-                    Slider(value: binding(state.contrast) { .setContrast($0) }, in: LiveViewState.contrastRange)
-                }
+                Toggle("Auto enhance", isOn: Binding(get: { state.isAutoEnhanced }, set: { _ in model.apply(.toggleAutoEnhance) }))
+                    .help("Automatic tone and colour correction of the live view")
             }
             Section("Rotation") {
                 LabeledContent("Manual rotation") {

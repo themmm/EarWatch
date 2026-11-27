@@ -16,8 +16,7 @@ public enum LiveViewAction: Sendable, Hashable {
     case zoomOut
     case setZoom(Double)
     case toggleMirror
-    case setBrightness(Double)
-    case setContrast(Double)
+    case toggleAutoEnhance
 }
 
 /// The part of the live view that is remembered across launches. Zoom is deliberately
@@ -26,18 +25,27 @@ public struct LiveViewPreferences: Sendable, Hashable, Codable {
     public var uprightReference: Double
     public var isRotationLocked: Bool
     public var isMirrored: Bool
-    public var brightness: Double
-    public var contrast: Double
+    public var isAutoEnhanced: Bool
 
     public init(
         uprightReference: Double = 0, isRotationLocked: Bool = false, isMirrored: Bool = false,
-        brightness: Double = 0, contrast: Double = 1
+        isAutoEnhanced: Bool = false
     ) {
         self.uprightReference = uprightReference
         self.isRotationLocked = isRotationLocked
         self.isMirrored = isMirrored
-        self.brightness = brightness
-        self.contrast = contrast
+        self.isAutoEnhanced = isAutoEnhanced
+    }
+
+    /// Missing keys fall back to their defaults, so preferences saved by an earlier version
+    /// (with brightness and contrast, before auto enhance) still restore.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            uprightReference: try container.decodeIfPresent(Double.self, forKey: .uprightReference) ?? 0,
+            isRotationLocked: try container.decodeIfPresent(Bool.self, forKey: .isRotationLocked) ?? false,
+            isMirrored: try container.decodeIfPresent(Bool.self, forKey: .isMirrored) ?? false,
+            isAutoEnhanced: try container.decodeIfPresent(Bool.self, forKey: .isAutoEnhanced) ?? false)
     }
 }
 
@@ -51,8 +59,6 @@ public struct LiveViewState: Sendable, Hashable {
 
     public static let zoomRange = 1.0...4.0
     public static let zoomStep = 0.5
-    public static let brightnessRange = -0.5...0.5
-    public static let contrastRange = 0.5...2.0
 
     /// Auto-rotation as shown: smoothed sensor roll relative to the upright reference, held
     /// while the rotation lock is on; `nil` until the first usable sample.
@@ -68,15 +74,14 @@ public struct LiveViewState: Sendable, Hashable {
     public private(set) var manualRotation: Double = 0
     public private(set) var zoom: Double = 1
     public private(set) var isMirrored: Bool
-    public private(set) var brightness: Double
-    public private(set) var contrast: Double
+    /// Automatic tone and colour correction of the live view.
+    public private(set) var isAutoEnhanced: Bool
 
     public init(restoring preferences: LiveViewPreferences = LiveViewPreferences()) {
         uprightReference = Self.normalized(preferences.uprightReference)
         isRotationLocked = preferences.isRotationLocked
         isMirrored = preferences.isMirrored
-        brightness = preferences.brightness.clamped(to: Self.brightnessRange)
-        contrast = preferences.contrast.clamped(to: Self.contrastRange)
+        isAutoEnhanced = preferences.isAutoEnhanced
     }
 
     /// The angle to turn the picture by, in degrees, counter-clockwise positive, (-180, 180].
@@ -87,7 +92,7 @@ public struct LiveViewState: Sendable, Hashable {
     public var persisted: LiveViewPreferences {
         LiveViewPreferences(
             uprightReference: uprightReference, isRotationLocked: isRotationLocked,
-            isMirrored: isMirrored, brightness: brightness, contrast: contrast)
+            isMirrored: isMirrored, isAutoEnhanced: isAutoEnhanced)
     }
 
     public mutating func apply(_ action: LiveViewAction) {
@@ -121,10 +126,8 @@ public struct LiveViewState: Sendable, Hashable {
             zoom = value.clamped(to: Self.zoomRange)
         case .toggleMirror:
             isMirrored.toggle()
-        case .setBrightness(let value):
-            brightness = value.clamped(to: Self.brightnessRange)
-        case .setContrast(let value):
-            contrast = value.clamped(to: Self.contrastRange)
+        case .toggleAutoEnhance:
+            isAutoEnhanced.toggle()
         }
     }
 
