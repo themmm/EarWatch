@@ -1,0 +1,6 @@
+- `concept-1.png` — **Glass Helix** pairs a sculpted ear with a camera lens in ice-blue refractive glass.
+- `concept-2.png` — **Probe Light** shows a graphite camera probe illuminating an ear recess in warm, low-key product photography.
+- `concept-3.png` — **Live View** frames the view inside the ear in a circular smoked-glass viewport.
+- `concept-4.png` — **Cutout** integrates a camera lens into a mint ear silhouette using crisp, flat geometry.
+- `concept-5.png` — **Canal Relief** traces a carved ear canal toward a pinpoint of light in matte ceramic.
+- `concept-6.png` — **Upright Feed** shows the circular ear feed on a brushed-aluminum desktop monitor.
