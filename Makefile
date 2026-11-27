@@ -16,10 +16,14 @@ test:
 
 icon: build/AppIcon.icns
 
-build/AppIcon.icns: scripts/make-icon.swift
+# The app icon master is a 1024×1024 PNG (made with Codex; drafts on branch prototype/app-icon).
+build/AppIcon.icns: Support/AppIcon.png
 	rm -rf build/AppIcon.iconset
-	mkdir -p build
-	swift scripts/make-icon.swift build/AppIcon.iconset
+	mkdir -p build/AppIcon.iconset
+	for size in 16 32 128 256 512; do \
+		sips -z $$size $$size $< --out build/AppIcon.iconset/icon_$${size}x$${size}.png </dev/null >/dev/null; \
+		sips -z $$((size * 2)) $$((size * 2)) $< --out build/AppIcon.iconset/icon_$${size}x$${size}@2x.png </dev/null >/dev/null; \
+	done
 	iconutil -c icns build/AppIcon.iconset -o $@
 
 app: build icon

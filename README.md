@@ -1,3 +1,5 @@
+<p align="center"><img src="Support/AppIcon.png" width="128" alt="EarWatch app icon"></p>
+
 # EarWatch
 
 A native macOS app (macOS 26+) for the live view of a WiFi ear camera ("AIR-ES" / Y38, vendor app AIR-Look). It replaces the vendor's Android app.
